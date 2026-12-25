@@ -1,0 +1,81 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-006",
+  "summary": "Run a gesture through URI Bus with a durable log",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-006/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/**",
+    "examples/**",
+    "schemas/**",
+    "standard/**",
+    "tests/**"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "8dd89d0ad202e01fb86696339156620551ba02f5",
+    "targetBranch": "main",
+    "outcome": "One plan leads to at most one action through URI Bus, and its events survive a crash and arrive in order.",
+    "nonGoals": [
+      "Change URI Bus or URTLog.",
+      "Add a transport or a broker.",
+      "Capture, detect or click (gc-04)."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 45,
+    "budgets": {
+      "maxImplementationFiles": 9,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Claim the digest of the plan in a local SQLite log inside the bus handler, store the result and its event as one record, and send events from that log.",
+      "components": [
+        {
+          "name": "contract",
+          "paths": [
+            "docs/**",
+            "schemas/**",
+            "standard/**",
+            "tests/**"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -m unittest discover -s tests",
+          "./project/governance-check.sh"
+        ],
+        "evidence": "Tests run the real uribus runtime, parallel executors, a process that stops during the action, and repeated delivery."
+      }
+    ]
+  }
+}

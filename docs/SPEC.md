@@ -76,4 +76,5 @@ evidence settles the gap.
   the second look and the action; a small `max_age_seconds` shortens that time.
 - Records are not signed. The caller must protect them and check who wrote them.
 - An animated target never matches its digest and is always refused.
+- This file does not say how to survive a repeated call or a crash; [BUS.md](BUS.md) does.
 - The fixtures are synthetic. No executor implements this contract yet.
