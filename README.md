@@ -9,6 +9,7 @@ yet, and nothing here captures a screen or clicks.
 It does not duplicate local executors and never acts on a stale frame.
 
 - Scope: `scope://github.com/wellmanifest/gesture-control`
+- Documentation: [docs/README.md](docs/README.md)
 - Tasks: [TODO.md](TODO.md)
 
 The URI Bus tests need `pip install uribus`; without it they are skipped.
