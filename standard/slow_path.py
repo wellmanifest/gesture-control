@@ -1,0 +1,140 @@
+"""OqLLM slow-path routing, stale-TTL eviction, and explicit-transmission guard (gc-05)."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import re
+from typing import Any
+
+SCHEMA = "wellmanifest.gesture/slow-path-route/v1alpha1"
+LANES = ("fast_local", "slow_oqllm", "reactor_hold")
+PAYLOAD_CLASSES = ("metadata", "ocr_local", "frame_raw", "credential_secret")
+REQUIRED_FIELDS = frozenset({
+    "schema",
+    "id",
+    "plan",
+    "emittedAt",
+    "evaluatedAt",
+    "ttlMs",
+    "lane",
+    "transmissionConsent",
+    "outboundTarget",
+    "payloadClasses",
+    "executionAuthorized",
+})
+
+_URI_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:[!#-;=?-\[\]_a-z~]{1,500}$")
+_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+_URT_PREFIX = "urt:v1:instant:"
+_URT_RE = re.compile(
+    r"^urt:v1:instant:([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{0,5}[1-9])?)Z$"
+)
+
+
+class SlowPathError(ValueError):
+    """Fail-closed validation error for slow-path routing requests."""
+
+    def __init__(self, code: str, message: str) -> None:
+        self.code = code
+        super().__init__(f"{code}: {message}")
+
+
+def _parse_urt_instant_ms(value: Any, field: str) -> int:
+    if not isinstance(value, str):
+        raise SlowPathError("GC-SLOW-001", f"{field} must be a URT instant string")
+    match = _URT_RE.match(value)
+    if not match:
+        raise SlowPathError("GC-SLOW-001", f"{field} is not a canonical URT instant")
+    iso_body = match.group(1)
+    if "." in iso_body:
+        head, frac = iso_body.split(".", 1)
+        iso_norm = f"{head}.{frac.ljust(6, '0')}"
+    else:
+        iso_norm = iso_body
+    dt = datetime.fromisoformat(iso_norm).replace(tzinfo=timezone.utc)
+    return int(round(dt.timestamp() * 1000))
+
+
+def validate_route_request(request: dict[str, Any]) -> tuple[int, int]:
+    """Validate closed slow-path route request; returns (emitted_ms, evaluated_ms)."""
+    if not isinstance(request, dict):
+        raise SlowPathError("GC-SLOW-001", "request must be a JSON object")
+    keys = set(request.keys())
+    missing = sorted(REQUIRED_FIELDS - keys)
+    extra = sorted(keys - REQUIRED_FIELDS)
+    if missing or extra:
+        raise SlowPathError(
+            "GC-SLOW-001",
+            f"field mismatch missing={missing} extra={extra}",
+        )
+    if request["schema"] != SCHEMA:
+        raise SlowPathError("GC-SLOW-001", f"schema must equal {SCHEMA}")
+    if not isinstance(request["id"], str) or not _URI_RE.match(request["id"]):
+        raise SlowPathError("GC-SLOW-001", "id must be a valid URI")
+    if not isinstance(request["plan"], str) or not _DIGEST_RE.match(request["plan"]):
+        raise SlowPathError("GC-SLOW-001", "plan must be a lowercase sha256 digest")
+    emitted_ms = _parse_urt_instant_ms(request["emittedAt"], "emittedAt")
+    evaluated_ms = _parse_urt_instant_ms(request["evaluatedAt"], "evaluatedAt")
+    if evaluated_ms < emitted_ms:
+        raise SlowPathError("GC-SLOW-002", "evaluatedAt precedes emittedAt (clock rollback)")
+    ttl_ms = request["ttlMs"]
+    if isinstance(ttl_ms, bool) or not isinstance(ttl_ms, int) or ttl_ms < 1:
+        raise SlowPathError("GC-SLOW-003", "ttlMs must be a positive integer")
+    if request["lane"] not in LANES:
+        raise SlowPathError("GC-SLOW-001", f"lane must be one of {LANES}")
+    if not isinstance(request["transmissionConsent"], bool):
+        raise SlowPathError("GC-SLOW-001", "transmissionConsent must be a boolean")
+    outbound = request["outboundTarget"]
+    if outbound is not None and (not isinstance(outbound, str) or not _URI_RE.match(outbound)):
+        raise SlowPathError("GC-SLOW-001", "outboundTarget must be a valid URI or null")
+    classes = request["payloadClasses"]
+    if (
+        not isinstance(classes, list)
+        or not classes
+        or any(not isinstance(item, str) or item not in PAYLOAD_CLASSES for item in classes)
+        or len(set(classes)) != len(classes)
+    ):
+        raise SlowPathError("GC-SLOW-001", "payloadClasses must be a non-empty unique list of known classes")
+    if request["executionAuthorized"] is not False:
+        raise SlowPathError("GC-SLOW-004", "routing request cannot carry executionAuthorized=true")
+    return emitted_ms, evaluated_ms
+
+
+def route_slow_path(request: dict[str, Any]) -> dict[str, Any]:
+    """Produce a deterministic, non-executing slow-path routing decision."""
+    emitted_ms, evaluated_ms = validate_route_request(request)
+    age_ms = evaluated_ms - emitted_ms
+    ttl_ms = request["ttlMs"]
+    lane = request["lane"]
+    outbound = request["outboundTarget"]
+    classes = request["payloadClasses"]
+
+    def _result(decision: str, transmit: bool, reason: str) -> dict[str, Any]:
+        return {
+            "schema": "wellmanifest.gesture/slow-path-decision/v1alpha1",
+            "id": request["id"],
+            "plan": request["plan"],
+            "lane": lane,
+            "ageMs": age_ms,
+            "ttlMs": ttl_ms,
+            "decision": decision,
+            "transmit": transmit,
+            "reason": reason,
+            "executionAuthorized": False,
+        }
+
+    if "credential_secret" in classes:
+        return _result("refused_secret_payload", False, "secret_transmission_forbidden")
+    if age_ms > ttl_ms:
+        return _result("dropped_stale", False, "ttl_expired")
+    if lane == "slow_oqllm":
+        if outbound is None:
+            return _result("refused_missing_target", False, "outbound_target_required")
+        if not request["transmissionConsent"]:
+            return _result("refused_no_consent", False, "implicit_transmission_forbidden")
+        return _result("route_oqllm", True, "explicit_consent_within_ttl")
+    if outbound is not None:
+        return _result("refused_implicit_transmission", False, "unexpected_outbound_target")
+    if lane == "fast_local":
+        return _result("local_only", False, "local_lane_no_egress")
+    return _result("hold_reactor", False, "reactor_hold_no_egress")
