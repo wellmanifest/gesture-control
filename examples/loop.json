@@ -1,0 +1,187 @@
+{
+  "plan": {
+    "schema": "wellmanifest.gesture/plan/v1alpha1",
+    "id": "urn:example:plan:1",
+    "scope": "scope://github.com/wellmanifest/gesture-control",
+    "observation": {
+      "source": "urn:example:screen:1",
+      "captured_at": "urt:v1:instant:2026-12-25T10:00:00Z",
+      "width": 1920,
+      "height": 1080,
+      "target_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "target": {
+      "x": 100,
+      "y": 200,
+      "width": 80,
+      "height": 24,
+      "label": "Save"
+    },
+    "action": {
+      "vocabulary": "https://kvmouse.com/schemas/kvm-action.schema.json",
+      "value": {
+        "type": "mouse_click",
+        "button": "left"
+      }
+    },
+    "consent": {
+      "by": "urn:example:person:1",
+      "reference": "urn:example:consent:1",
+      "expires_at": "urt:v1:instant:2026-12-25T10:00:30Z"
+    },
+    "expires_at": "urt:v1:instant:2026-12-25T10:00:20Z",
+    "max_age_seconds": 2,
+    "expected": "The Save dialog is closed."
+  },
+  "results": {
+    "confirmed": {
+      "schema": "wellmanifest.gesture/result/v1alpha1",
+      "id": "urn:example:result:1",
+      "plan": "sha256:c2728e0877e35af86b2c102332792f7ee5a5e54bafde06afb605494ecd5cd799",
+      "executor": "urn:example:executor:1",
+      "started_at": "urt:v1:instant:2026-12-25T10:00:06Z",
+      "finished_at": "urt:v1:instant:2026-12-25T10:00:07Z",
+      "outcome": "executed",
+      "reason": null,
+      "before": {
+        "source": "urn:example:screen:1",
+        "captured_at": "urt:v1:instant:2026-12-25T10:00:05Z",
+        "width": 1920,
+        "height": 1080,
+        "target_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "after": {
+        "source": "urn:example:screen:1",
+        "captured_at": "urt:v1:instant:2026-12-25T10:00:08Z",
+        "width": 1920,
+        "height": 1080,
+        "target_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "verification": {
+        "by": "urn:example:verifier:1",
+        "verdict": "met",
+        "evidence": "urn:example:evidence:1"
+      }
+    },
+    "unknown": {
+      "schema": "wellmanifest.gesture/result/v1alpha1",
+      "id": "urn:example:result:1",
+      "plan": "sha256:c2728e0877e35af86b2c102332792f7ee5a5e54bafde06afb605494ecd5cd799",
+      "executor": "urn:example:executor:1",
+      "started_at": "urt:v1:instant:2026-12-25T10:00:06Z",
+      "finished_at": "urt:v1:instant:2026-12-25T10:00:07Z",
+      "outcome": "unknown",
+      "reason": "The connection was lost.",
+      "before": {
+        "source": "urn:example:screen:1",
+        "captured_at": "urt:v1:instant:2026-12-25T10:00:05Z",
+        "width": 1920,
+        "height": 1080,
+        "target_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "after": null,
+      "verification": null
+    },
+    "refused": {
+      "schema": "wellmanifest.gesture/result/v1alpha1",
+      "id": "urn:example:result:2",
+      "plan": "sha256:c2728e0877e35af86b2c102332792f7ee5a5e54bafde06afb605494ecd5cd799",
+      "executor": "urn:example:executor:1",
+      "started_at": "urt:v1:instant:2026-12-25T10:00:06Z",
+      "finished_at": "urt:v1:instant:2026-12-25T10:00:07Z",
+      "outcome": "refused",
+      "reason": "target_changed",
+      "before": {
+        "source": "urn:example:screen:1",
+        "captured_at": "urt:v1:instant:2026-12-25T10:00:05Z",
+        "width": 1920,
+        "height": 1080,
+        "target_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "after": null,
+      "verification": null
+    },
+    "verified_later": {
+      "schema": "wellmanifest.gesture/result/v1alpha1",
+      "id": "urn:example:result:1",
+      "plan": "sha256:c2728e0877e35af86b2c102332792f7ee5a5e54bafde06afb605494ecd5cd799",
+      "executor": "urn:example:executor:1",
+      "started_at": "urt:v1:instant:2026-12-25T10:00:06Z",
+      "finished_at": "urt:v1:instant:2026-12-25T10:00:07Z",
+      "outcome": "unknown",
+      "reason": "The connection was lost.",
+      "before": {
+        "source": "urn:example:screen:1",
+        "captured_at": "urt:v1:instant:2026-12-25T10:00:05Z",
+        "width": 1920,
+        "height": 1080,
+        "target_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "after": {
+        "source": "urn:example:screen:1",
+        "captured_at": "urt:v1:instant:2026-12-25T10:00:08Z",
+        "width": 1920,
+        "height": 1080,
+        "target_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "verification": {
+        "by": "urn:example:verifier:1",
+        "verdict": "met",
+        "evidence": "urn:example:evidence:1"
+      }
+    }
+  },
+  "gap": {
+    "schema": "wellmanifest.urg/gap/v1alpha2",
+    "id": "urn:uritime:gap:gesture-8b0a254e5cce0c1c09e16c070f7fcff1c46f9e5d",
+    "revision": 1,
+    "previous": null,
+    "scope": "scope://github.com/wellmanifest/gesture-control",
+    "target": "urn:example:plan:1",
+    "property": "expected_outcome",
+    "unit": "1",
+    "frame": "urn:example:screen:1",
+    "phenomenon": "urt:v1:instant:2026-12-25T10:00:07Z",
+    "region": null,
+    "conditions": {
+      "result": {
+        "type": "text",
+        "value": "urn:example:result:1"
+      }
+    },
+    "recognized_at": "urt:v1:instant:2026-12-25T10:00:07Z",
+    "recorded_at": "urt:v1:instant:2026-12-25T10:00:07Z",
+    "hypothesis": {
+      "value": {
+        "type": "boolean",
+        "value": true
+      },
+      "basis": "The Save dialog is closed."
+    },
+    "expected_evidence": "A later look at the same source, judged by someone other than the executor."
+  },
+  "evidence": {
+    "schema": "wellmanifest.urg/evidence/v1alpha1",
+    "id": "urn:example:evidence:1",
+    "source": "urn:example:verifier:1",
+    "scope": "scope://github.com/wellmanifest/gesture-control",
+    "target": "urn:example:plan:1",
+    "property": "expected_outcome",
+    "unit": "1",
+    "frame": "urn:example:screen:1",
+    "phenomenon": "urt:v1:instant:2026-12-25T10:00:07Z",
+    "region": null,
+    "conditions": {
+      "result": {
+        "type": "text",
+        "value": "urn:example:result:1"
+      }
+    },
+    "known_at": "urt:v1:instant:2026-12-25T10:00:08Z",
+    "outcome": "observed",
+    "value": {
+      "type": "boolean",
+      "value": true
+    }
+  }
+}
