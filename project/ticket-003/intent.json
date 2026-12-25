@@ -1,0 +1,83 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-003",
+  "summary": "Gesture plan and result bound to a fresh frame (gc-02)",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-003/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/README.md",
+    "docs/SPEC.md",
+    "examples/**",
+    "schemas/**",
+    "standard/reference.py",
+    "tests/test_reference.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "a225193690d4d7ff372459acaa79801f90ecdfe9",
+    "targetBranch": "main",
+    "outcome": "An executor can refuse an action when the target changed, the look is old or the plan was already used, and an unknown effect becomes a URG gap.",
+    "nonGoals": [
+      "Change an executor.",
+      "Transport through URI Bus (gc-03).",
+      "Capture and calibration (gc-04)."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 30,
+    "budgets": {
+      "maxImplementationFiles": 9,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Bind the plan to the pixels of the target only, take a second look before the action, and map an unverified effect to a URG gap instead of a success.",
+      "components": [
+        {
+          "name": "contract",
+          "paths": [
+            "docs/**",
+            "schemas/**",
+            "standard/**",
+            "examples/**",
+            "tests/**"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -m unittest discover -s tests",
+          "./project/governance-check.sh"
+        ],
+        "evidence": "Synthetic fixtures cover confirmed, unknown, refused and later verified results; the mapped records are accepted by the URG reference."
+      }
+    ]
+  }
+}
