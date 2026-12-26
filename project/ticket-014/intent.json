@@ -1,0 +1,74 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-014",
+  "summary": "Add deterministic PageVM and Cyber-Mysz contract benchmark (gc-07)",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-014/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/benchmark.py",
+    "tests/test_benchmark.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "f55b480cb27b2a583a8e9049eca5d495aa004756",
+    "targetBranch": "main",
+    "outcome": "Deterministic 120-case synthetic contract benchmark across two environments (pagevm and cyber-mysz) verifying fast-path and slow-path guarantees with zero false accepts, zero false rejects, zero egress violations, and explicit hardwareExecuted=false / productionVerified=false markers.",
+    "nonGoals": [
+      "Do not modify existing schemas, bus.py, fast_path.py, or slow_path.py.",
+      "Do not claim real PageVM or Cyber-Mysz hardware execution or production verification."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add stdlib-only standard/benchmark.py reusing evaluate_fast_path and route_slow_path across pagevm (1920x1080) and cyber-mysz (1280x720) profiles, plus unit tests in tests/test_benchmark.py.",
+      "components": [
+        {
+          "name": "benchmark",
+          "paths": [
+            "standard/benchmark.py",
+            "tests/test_benchmark.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -m unittest discover -s tests -v"
+        ],
+        "evidence": "120/120 deterministic cases pass across pagevm and cyber-mysz with zero false accepts, false rejects, and egress violations, and deterministic SHA-256 digest."
+      }
+    ]
+  }
+}
