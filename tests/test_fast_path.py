@@ -65,6 +65,13 @@ class FastPathTests(unittest.TestCase):
         with self.assertRaises(FastPathError):
             evaluate_fast_path(_frame(executionAuthorized=True))
 
+    def test_sub_millisecond_stale_frame_is_dropped_without_rounding(self) -> None:
+        stale = evaluate_fast_path(
+            _frame(evaluatedAt="urt:v1:instant:2026-12-25T23:50:00.1204Z", maxAgeMs=120)
+        )
+        self.assertEqual(stale["status"], "dropped_stale")
+        self.assertEqual(stale["metrics"]["ageUs"], 120_400)
+
 
 if __name__ == "__main__":
     unittest.main()
