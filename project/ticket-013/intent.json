@@ -1,0 +1,76 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-013",
+  "summary": "Hold cross-plan execution on targets with open or unknown effect (gc-03)",
+  "workstream": "application",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-013/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/bus.py",
+    "tests/test_bus.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "f79341cb80f480c9d102278b00d335e82aef7851",
+    "targetBranch": "main",
+    "outcome": "GestureLog refuses new plan IDs targeting the same (scope, observation.source) while another plan on that target is open (gesture.started) or has an unverified/unknown effect, releasing the hold only after independent verification.",
+    "nonGoals": [
+      "Change event or result JSON schemas.",
+      "Modify URI Bus or execute physical device actions."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Check active gesture.started and state=unknown plans sharing (scope, observation.source) inside GestureLog.run's SQLite BEGIN IMMEDIATE claim transaction.",
+      "components": [
+        {
+          "name": "gesture-log",
+          "paths": [
+            "standard/bus.py",
+            "tests/test_bus.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Raise GESTURE-HOLD or GESTURE-BUSY when another plan holds the target."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -m unittest discover -s tests -v"
+        ],
+        "evidence": "Cross-plan hold tests cover refused, executed-unverified, open-attempt, recovered-unknown, independent target, and post-verification release."
+      }
+    ]
+  }
+}

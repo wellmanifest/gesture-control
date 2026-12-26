@@ -82,6 +82,28 @@ class GestureLog:
         self._write(lambda db: db.execute("INSERT OR IGNORE INTO plans VALUES (?, ?)", (key, _text(plan))))
         return key
 
+    @staticmethod
+    def _target(plan):
+        return plan["scope"], plan["observation"]["source"]
+
+    def _active_hold(self, db, target, exclude_key):
+        rows = db.execute(
+            "SELECT p.body, e.body FROM plans p "
+            "JOIN events e ON e.plan = p.digest "
+            "WHERE e.seq IN (SELECT MAX(seq) FROM events GROUP BY plan) "
+            "AND p.digest != ?",
+            (exclude_key,),
+        ).fetchall()
+        for plan_body, event_body in rows:
+            if self._target(json.loads(plan_body)) != target:
+                continue
+            event = json.loads(event_body)
+            if event["type"] == "gesture.started":
+                return "GESTURE-BUSY", f"target held by open attempt {event['plan']}"
+            if event["type"] == "gesture.result" and event["data"]["state"] == "unknown":
+                return "GESTURE-HOLD", f"target held by unverified effect {event['plan']}"
+        return None
+
     def run(self, key, executor, look, act, now):
         """Act at most once for the plan ``key`` and return its result.
 
@@ -96,6 +118,9 @@ class GestureLog:
                 raise GestureError("GESTURE-BUSY", "an attempt has no result yet")
             if last and last["data"]["result"]["outcome"] != "refused":
                 return plan, None, last["data"]["result"]
+            hold = self._active_hold(db, self._target(plan), key)
+            if hold:
+                raise GestureError(*hold)
             return plan, self._append(db, "gesture.started", key, claimed, {"executor": executor}), None
 
         plan, event, earlier = self._write(claim)

@@ -159,6 +159,70 @@ class EffectTests(Base):
         self.raises("GESTURE-RESULT", self.log.verify, self.key, AFTER, None)
         self.assertEqual(len(self.log.events()), 2)
 
+    def _variant(self, suffix, *, scope=None, source=None):
+        plan = json.loads(json.dumps(PLAN))
+        plan["id"] = f"{PLAN['id']}-{suffix}"
+        if scope is not None:
+            plan["scope"] = scope
+        if source is not None:
+            plan["observation"]["source"] = source
+        return plan
+
+    def test_cross_plan_hold_blocks_new_plan_until_verified(self):
+        other_plan = self._variant("next")
+        other_key = self.log.accept(other_plan)
+        other_source_plan = self._variant("other-source", source="urn:example:source:2")
+        other_source_key = self.log.accept(other_source_plan)
+        other_scope_plan = self._variant("other-scope", scope="scope://example.com/other/target")
+        other_scope_key = self.log.accept(other_scope_plan)
+
+        # Refused plan creates no hold across plan IDs.
+        refused = self.run_plan(look=lambda: {**LOOK, "target_digest": "sha256:" + "c" * 64})
+        self.assertEqual(refused["outcome"], "refused")
+        self.assertEqual(
+            self.log.run(other_key, ME, lambda: LOOK, self.acted.append, lambda: at("06"))["outcome"],
+            "executed",
+        )
+        # Executed-but-unverified effect on the same (scope, source) holds a fresh plan ID.
+        self.raises("GESTURE-HOLD", self.log.run, self.key, ME, lambda: LOOK, self.acted.append, lambda: at("06"))
+        # Different source and different scope are not held.
+        other_look = {**LOOK, "source": "urn:example:source:2"}
+        self.assertEqual(
+            self.log.run(other_source_key, ME, lambda: other_look, self.acted.append, lambda: at("06"))["outcome"],
+            "executed",
+        )
+        self.assertEqual(
+            self.log.run(other_scope_key, ME, lambda: LOOK, self.acted.append, lambda: at("06"))["outcome"],
+            "executed",
+        )
+        self.assertEqual(len(self.acted), 3)
+        # Independent verification releases the hold for the same (scope, source).
+        self.log.verify(other_key, AFTER, MET)
+        self.assertEqual(self.run_plan()["outcome"], "executed")
+        self.assertEqual(len(self.acted), 4)
+
+    def test_cross_plan_hold_blocks_open_attempt_and_unknown_outcome(self):
+        next_key = self.log.accept(self._variant("after-unknown"))
+        marks = self.folder / "acted-open"
+        child = multiprocessing.get_context("spawn").Process(target=run_and_stop, args=(self.path, self.key, marks))
+        child.start()
+        child.join(30)
+        self.assertEqual((child.exitcode, marks.read_text()), (7, "acted"))
+        # Open gesture.started blocks a new plan ID on the same target.
+        self.raises("GESTURE-BUSY", self.log.run, next_key, ME, lambda: LOOK, self.acted.append, lambda: at("07"))
+        # Recovering to outcome=unknown still holds across plan IDs until independent proof.
+        [recovered] = self.log.recover(at("08"))
+        self.assertEqual(recovered["outcome"], "unknown")
+        self.raises("GESTURE-HOLD", self.log.run, next_key, ME, lambda: LOOK, self.acted.append, lambda: at("08"))
+        self.assertEqual(self.acted, [])
+        self.log.verify(self.key, AFTER, {**MET, "verdict": "not_met"})
+        fresh_look = {**LOOK, "captured_at": at("08")}
+        self.assertEqual(
+            self.log.run(next_key, ME, lambda: fresh_look, self.acted.append, lambda: at("09"))["outcome"],
+            "executed",
+        )
+        self.assertEqual(len(self.acted), 1)
+
 
 class OutboxTests(Base):
     def test_events_wait_until_they_are_delivered_in_order(self):
