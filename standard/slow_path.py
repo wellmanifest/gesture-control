@@ -39,7 +39,10 @@ class SlowPathError(ValueError):
         super().__init__(f"{code}: {message}")
 
 
-def _parse_urt_instant_ms(value: Any, field: str) -> int:
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def _parse_urt_instant_us(value: Any, field: str) -> int:
     if not isinstance(value, str):
         raise SlowPathError("GC-SLOW-001", f"{field} must be a URT instant string")
     match = _URT_RE.match(value)
@@ -52,11 +55,12 @@ def _parse_urt_instant_ms(value: Any, field: str) -> int:
     else:
         iso_norm = iso_body
     dt = datetime.fromisoformat(iso_norm).replace(tzinfo=timezone.utc)
-    return int(round(dt.timestamp() * 1000))
+    delta = dt - _EPOCH
+    return (delta.days * 86_400 + delta.seconds) * 1_000_000 + delta.microseconds
 
 
 def validate_route_request(request: dict[str, Any]) -> tuple[int, int]:
-    """Validate closed slow-path route request; returns (emitted_ms, evaluated_ms)."""
+    """Validate closed slow-path route request; returns (emitted_us, evaluated_us)."""
     if not isinstance(request, dict):
         raise SlowPathError("GC-SLOW-001", "request must be a JSON object")
     keys = set(request.keys())
@@ -73,9 +77,9 @@ def validate_route_request(request: dict[str, Any]) -> tuple[int, int]:
         raise SlowPathError("GC-SLOW-001", "id must be a valid URI")
     if not isinstance(request["plan"], str) or not _DIGEST_RE.match(request["plan"]):
         raise SlowPathError("GC-SLOW-001", "plan must be a lowercase sha256 digest")
-    emitted_ms = _parse_urt_instant_ms(request["emittedAt"], "emittedAt")
-    evaluated_ms = _parse_urt_instant_ms(request["evaluatedAt"], "evaluatedAt")
-    if evaluated_ms < emitted_ms:
+    emitted_us = _parse_urt_instant_us(request["emittedAt"], "emittedAt")
+    evaluated_us = _parse_urt_instant_us(request["evaluatedAt"], "evaluatedAt")
+    if evaluated_us < emitted_us:
         raise SlowPathError("GC-SLOW-002", "evaluatedAt precedes emittedAt (clock rollback)")
     ttl_ms = request["ttlMs"]
     if isinstance(ttl_ms, bool) or not isinstance(ttl_ms, int) or ttl_ms < 1:
@@ -97,14 +101,19 @@ def validate_route_request(request: dict[str, Any]) -> tuple[int, int]:
         raise SlowPathError("GC-SLOW-001", "payloadClasses must be a non-empty unique list of known classes")
     if request["executionAuthorized"] is not False:
         raise SlowPathError("GC-SLOW-004", "routing request cannot carry executionAuthorized=true")
-    return emitted_ms, evaluated_ms
+    return emitted_us, evaluated_us
 
 
-def route_slow_path(request: dict[str, Any]) -> dict[str, Any]:
+def route_slow_path(
+    request: dict[str, Any],
+    *,
+    allowed_targets: set[str] | frozenset[str] | list[str] | tuple[str, ...] | None = None,
+) -> dict[str, Any]:
     """Produce a deterministic, non-executing slow-path routing decision."""
-    emitted_ms, evaluated_ms = validate_route_request(request)
-    age_ms = evaluated_ms - emitted_ms
+    emitted_us, evaluated_us = validate_route_request(request)
+    age_us = evaluated_us - emitted_us
     ttl_ms = request["ttlMs"]
+    ttl_us = ttl_ms * 1000
     lane = request["lane"]
     outbound = request["outboundTarget"]
     classes = request["payloadClasses"]
@@ -115,7 +124,8 @@ def route_slow_path(request: dict[str, Any]) -> dict[str, Any]:
             "id": request["id"],
             "plan": request["plan"],
             "lane": lane,
-            "ageMs": age_ms,
+            "ageMs": age_us // 1000,
+            "ageUs": age_us,
             "ttlMs": ttl_ms,
             "decision": decision,
             "transmit": transmit,
@@ -125,11 +135,13 @@ def route_slow_path(request: dict[str, Any]) -> dict[str, Any]:
 
     if "credential_secret" in classes:
         return _result("refused_secret_payload", False, "secret_transmission_forbidden")
-    if age_ms > ttl_ms:
+    if age_us > ttl_us:
         return _result("dropped_stale", False, "ttl_expired")
     if lane == "slow_oqllm":
         if outbound is None:
             return _result("refused_missing_target", False, "outbound_target_required")
+        if allowed_targets is not None and outbound not in set(allowed_targets):
+            return _result("refused_target_not_allowed", False, "target_not_in_allowlist")
         if not request["transmissionConsent"]:
             return _result("refused_no_consent", False, "implicit_transmission_forbidden")
         return _result("route_oqllm", True, "explicit_consent_within_ttl")

@@ -42,7 +42,10 @@ def _is_nonneg_int(val: Any, minimum: int = 0) -> bool:
     return not isinstance(val, bool) and isinstance(val, int) and val >= minimum
 
 
-def _parse_urt_ms(val: Any, field: str) -> int:
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def _parse_urt_us(val: Any, field: str) -> int:
     if not isinstance(val, str):
         raise FastPathError("GC-FAST-001", f"{field} must be a URT instant string")
     match = _URT_RE.match(val)
@@ -50,7 +53,8 @@ def _parse_urt_ms(val: Any, field: str) -> int:
         raise FastPathError("GC-FAST-001", f"{field} is not a canonical URT instant")
     body = match.group(1)
     norm = f"{body.split('.', 1)[0]}.{body.split('.', 1)[1].ljust(6, '0')}" if "." in body else body
-    return int(round(datetime.fromisoformat(norm).replace(tzinfo=timezone.utc).timestamp() * 1000))
+    delta = datetime.fromisoformat(norm).replace(tzinfo=timezone.utc) - _EPOCH
+    return (delta.days * 86_400 + delta.seconds) * 1_000_000 + delta.microseconds
 
 
 def evaluate_fast_path(capture: dict[str, Any]) -> dict[str, Any]:
@@ -68,9 +72,9 @@ def evaluate_fast_path(capture: dict[str, Any]) -> dict[str, Any]:
     for field in ("id", "stream"):
         if not isinstance(capture[field], str) or not _URI_RE.match(capture[field]):
             raise FastPathError("GC-FAST-001", f"{field} must be a valid URI")
-    captured_ms = _parse_urt_ms(capture["capturedAt"], "capturedAt")
-    evaluated_ms = _parse_urt_ms(capture["evaluatedAt"], "evaluatedAt")
-    if evaluated_ms < captured_ms:
+    captured_us = _parse_urt_us(capture["capturedAt"], "capturedAt")
+    evaluated_us = _parse_urt_us(capture["evaluatedAt"], "evaluatedAt")
+    if evaluated_us < captured_us:
         raise FastPathError("GC-FAST-003", "evaluatedAt precedes capturedAt (clock rollback)")
     if not _is_nonneg_int(capture["maxAgeMs"], 1):
         raise FastPathError("GC-FAST-001", "maxAgeMs must be a positive integer")
@@ -103,9 +107,10 @@ def evaluate_fast_path(capture: dict[str, Any]) -> dict[str, Any]:
     ):
         raise FastPathError("GC-FAST-001", "invalid calibration")
 
-    age_ms = evaluated_ms - captured_ms
+    age_us = evaluated_us - captured_us
     metrics = {
-        "ageMs": age_ms,
+        "ageMs": age_us // 1000,
+        "ageUs": age_us,
         "captureLatencyMs": capture["captureLatencyMs"],
         "detectLatencyMs": capture["detectLatencyMs"],
         "totalLatencyMs": capture["captureLatencyMs"] + capture["detectLatencyMs"],
@@ -128,6 +133,6 @@ def evaluate_fast_path(capture: dict[str, Any]) -> dict[str, Any]:
         return _out("refused_uncalibrated", "screen_not_calibrated")
     if res["width"] != cal["width"] or res["height"] != cal["height"]:
         return _out("refused_uncalibrated", "resolution_mismatch")
-    if age_ms > capture["maxAgeMs"]:
+    if age_us > capture["maxAgeMs"] * 1000:
         return _out("dropped_stale", "frame_stale")
     return _out("accepted_local", "local_calibrated_fresh")

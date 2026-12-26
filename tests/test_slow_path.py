@@ -82,6 +82,22 @@ class SlowPathTests(unittest.TestCase):
         with self.assertRaises(SlowPathError):
             route_slow_path(extra)
 
+    def test_sub_millisecond_expiry_is_dropped_without_rounding(self) -> None:
+        decision = route_slow_path(
+            _base(evaluatedAt="urt:v1:instant:2026-12-25T23:00:01.0004Z", ttlMs=1000)
+        )
+        self.assertEqual(decision["decision"], "dropped_stale")
+        self.assertEqual(decision["ageUs"], 1_000_400)
+        self.assertFalse(decision["transmit"])
+
+    def test_allowed_targets_rejects_unlisted_outbound_target(self) -> None:
+        denied = route_slow_path(_base(), allowed_targets={"oqllm:reactor:approved"})
+        self.assertEqual(denied["decision"], "refused_target_not_allowed")
+        self.assertFalse(denied["transmit"])
+        allowed = route_slow_path(_base(), allowed_targets={"oqllm:reactor:local"})
+        self.assertEqual(allowed["decision"], "route_oqllm")
+        self.assertTrue(allowed["transmit"])
+
 
 if __name__ == "__main__":
     unittest.main()
