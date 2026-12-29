@@ -1,0 +1,73 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-018",
+  "summary": "publish versioned criterion evidence r62-readback.json for gc-01 gc-02 and gc-03",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-018/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/evidence/r62-readback.json"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "38ee6c848ebe877c20115980ab2999553ec7ae2e",
+    "targetBranch": "main",
+    "outcome": "Publish versioned criterion evidence docs/evidence/r62-readback.json (wellmanifest.urg/criterion-evidence-record/v1alpha1) binding gc-01, gc-02, and gc-03 to independently reviewed PR #13 merge_commit f55b480cb27b2a583a8e9049eca5d495aa004756 and exact fixture SHA-256 digests, preserving acceptance_granted=false and production_gate=HOLD.",
+    "nonGoals": [
+      "Do not modify standard/* or tests/*",
+      "Do not grant acceptance_granted or execution authority"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 10,
+    "budgets": {
+      "maxImplementationFiles": 1,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Follow the standard wellmanifest.urg/criterion-evidence-record/v1alpha1 evidence publication schema pinned to merged PR #13 fixture blob digests.",
+      "components": [
+        {
+          "name": "gesture-control-criterion-evidence",
+          "paths": [
+            "docs/evidence/r62-readback.json"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -B -m unittest discover -s tests",
+          "./project/governance-check.sh"
+        ],
+        "evidence": "docs/evidence/r62-readback.json"
+      }
+    ]
+  }
+}
