@@ -1,0 +1,75 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-017",
+  "summary": "Add read-only DockURI manifest and live conformance tests",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-017/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/dockuri.json",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "19c6a5295e6cbeab101f482987f7674aac42b7e2",
+    "targetBranch": "main",
+    "outcome": "Add closed read-only DockURI manifest (standard/dockuri.json) declaring 4 gesture_control_* pure operations with grants_execution_authority=false and live signature/invocation conformance tests.",
+    "nonGoals": [
+      "Do not modify standard/reference.py or examples/loop.json",
+      "No runtime dependency additions"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Expose existing offline pure functions from standard/reference.py via wellmanifest.dockuri/manifest/v1 catalog metadata without granting execution authority.",
+      "components": [
+        {
+          "name": "gesture-control-dockuri-manifest",
+          "paths": [
+            "standard/dockuri.json",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the ticket branch commit or close the pull request before merge."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "ruff check tests/test_dockuri_manifest.py",
+          "python3 -B -m unittest discover -s tests -v"
+        ],
+        "evidence": "project/ticket-017/README.md"
+      }
+    ]
+  }
+}

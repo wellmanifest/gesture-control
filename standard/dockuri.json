@@ -1,0 +1,90 @@
+{
+  "schema": "wellmanifest.dockuri/manifest/v1",
+  "app": "wellmanifest-gesture-control",
+  "repository": "https://github.com/wellmanifest/gesture-control",
+  "authority": "catalog_only_no_execution_grant",
+  "grants_execution_authority": false,
+  "operations": [
+    {
+      "id": "gesture_control_validate_plan",
+      "name": "gesture_control_validate_plan",
+      "uri": "proc://wellmanifest-gesture-control/plan/validate/v1",
+      "desc": "Validate a gesture-control action plan record fail-closed without side effects.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/reference.py:validate_plan",
+      "tags": ["gesture-control", "plan", "validate"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["plan"],
+        "properties": {
+          "plan": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "gesture_control_validate_result",
+      "name": "gesture_control_validate_result",
+      "uri": "proc://wellmanifest-gesture-control/result/validate/v1",
+      "desc": "Validate a gesture-control execution result record fail-closed without side effects.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/reference.py:validate_result",
+      "tags": ["gesture-control", "result", "validate"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["result"],
+        "properties": {
+          "result": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "gesture_control_digest",
+      "name": "gesture_control_digest",
+      "uri": "proc://wellmanifest-gesture-control/record/digest/v1",
+      "desc": "Compute the canonical SHA-256 digest of a gesture-control record.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/reference.py:digest",
+      "tags": ["gesture-control", "digest"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["record"],
+        "properties": {
+          "record": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
+    },
+    {
+      "id": "gesture_control_assess",
+      "name": "gesture_control_assess",
+      "uri": "proc://wellmanifest-gesture-control/loop/assess/v1",
+      "desc": "Assess a gesture-control plan against an observed result deterministically.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/reference.py:assess",
+      "tags": ["gesture-control", "assess", "loop"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["plan", "result"],
+        "properties": {
+          "plan": {"type": "object"},
+          "result": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
+    }
+  ]
+}
