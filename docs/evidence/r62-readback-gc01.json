@@ -1,0 +1,32 @@
+{
+  "schema": "wellmanifest.urg/criterion-evidence-record/v1alpha1",
+  "task_ref": "wellmanifest/gesture-control/gc-01",
+  "repository": "wellmanifest/gesture-control",
+  "pr_number": 13,
+  "pr_url": "https://github.com/wellmanifest/gesture-control/pull/13",
+  "head_sha": "dbbe14a111594b18321a18768f68292ea65ced8f",
+  "merge_commit": "f55b480cb27b2a583a8e9049eca5d495aa004756",
+  "review_id": "PRR_kwDOWgucbM8AAAABhDqolg",
+  "fixture_files": {
+    "standard/reference.py": "e3b6501c5cf045bb1973c54ebbc71aa657540c528785af263e5fdb87a0ee47bd",
+    "tests/test_reference.py": "e406f855256505b9780013a63f7d233a7ac8d74225f706347493c18b1cfb985c",
+    "standard/bus.py": "fc763a5baa80c0ddf877890f04333c553306c1d2e2800d5ac0e616bf9f5b0b54",
+    "tests/test_bus.py": "a1cf3ad15eaa08364644b07ba1b01d939964fa66b9796693765208a0ed37d3f2"
+  },
+  "evidence_records": [
+    {
+      "criterion_id": "wellmanifest/gesture-control/gc-01#primary:12d9f071fa77c028",
+      "criterion_version": 1,
+      "criterion_sha256": "12d9f071fa77c028eeb525f322d0fdd0d05723da5929411fff519727ffcc3dd2",
+      "inventory": "development/walidacja/r618/criterion-inventory.json",
+      "source": "github.com/wellmanifest/gesture-control/pull/13@f55b480cb27b2a583a8e9049eca5d495aa004756",
+      "observed_at": "2026-12-26T08:36:15Z",
+      "review_id": "PRR_kwDOWgucbM8AAAABhDqolg",
+      "actor": "tom-sapletta-com",
+      "verifier_actor": "app/ifuri-validator-agent",
+      "authority": false,
+      "acceptance_granted": false,
+      "production_gate": "HOLD"
+    }
+  ]
+}

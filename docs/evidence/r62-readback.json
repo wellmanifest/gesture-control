@@ -15,34 +15,6 @@
   },
   "evidence_records": [
     {
-      "criterion_id": "wellmanifest/gesture-control/gc-01#primary:12d9f071fa77c028",
-      "criterion_version": 1,
-      "criterion_sha256": "12d9f071fa77c028eeb525f322d0fdd0d05723da5929411fff519727ffcc3dd2",
-      "inventory": "development/walidacja/r618/criterion-inventory.json",
-      "source": "github.com/wellmanifest/gesture-control/pull/13@f55b480cb27b2a583a8e9049eca5d495aa004756",
-      "observed_at": "2026-12-26T08:36:15Z",
-      "review_id": "PRR_kwDOWgucbM8AAAABhDqolg",
-      "actor": "tom-sapletta-com",
-      "verifier_actor": "app/ifuri-validator-agent",
-      "authority": false,
-      "acceptance_granted": false,
-      "production_gate": "HOLD"
-    },
-    {
-      "criterion_id": "wellmanifest/gesture-control/gc-02#primary:fc07d1df285a5a72",
-      "criterion_version": 1,
-      "criterion_sha256": "fc07d1df285a5a72c90d8d23ea1ab116e3160209c87732ac543f1dad5bddc221",
-      "inventory": "development/walidacja/r618/criterion-inventory.json",
-      "source": "github.com/wellmanifest/gesture-control/pull/13@f55b480cb27b2a583a8e9049eca5d495aa004756",
-      "observed_at": "2026-12-26T08:36:15Z",
-      "review_id": "PRR_kwDOWgucbM8AAAABhDqolg",
-      "actor": "tom-sapletta-com",
-      "verifier_actor": "app/ifuri-validator-agent",
-      "authority": false,
-      "acceptance_granted": false,
-      "production_gate": "HOLD"
-    },
-    {
       "criterion_id": "wellmanifest/gesture-control/gc-03#primary:eb8d16eb8fec534a",
       "criterion_version": 1,
       "criterion_sha256": "eb8d16eb8fec534a0be12521976a99e13455b4424f8c48654fcbc44123455d6a",
