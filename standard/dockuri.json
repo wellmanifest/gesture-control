@@ -22,7 +22,76 @@
         }
       },
       "outputSchema": {
-        "type": "object"
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "id",
+          "scope",
+          "observation",
+          "target",
+          "action",
+          "consent",
+          "expires_at",
+          "max_age_seconds",
+          "expected"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.gesture/plan/v1alpha1"},
+          "id": {"type": "string"},
+          "scope": {"type": "string"},
+          "observation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "captured_at", "width", "height", "target_digest"],
+            "properties": {
+              "source": {"type": "string"},
+              "captured_at": {"type": "string"},
+              "width": {"type": "integer"},
+              "height": {"type": "integer"},
+              "target_digest": {"type": "string"}
+            }
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "y", "width", "height", "label"],
+            "properties": {
+              "x": {"type": "integer"},
+              "y": {"type": "integer"},
+              "width": {"type": "integer"},
+              "height": {"type": "integer"},
+              "label": {"type": "string"}
+            }
+          },
+          "action": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["vocabulary", "value"],
+            "properties": {
+              "vocabulary": {"type": "string"},
+              "value": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": ["string", "number", "boolean", "array", "object", "null"]
+                }
+              }
+            }
+          },
+          "consent": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["by", "reference", "expires_at"],
+            "properties": {
+              "by": {"type": "string"},
+              "reference": {"type": "string"},
+              "expires_at": {"type": "string"}
+            }
+          },
+          "expires_at": {"type": "string"},
+          "max_age_seconds": {"type": "integer"},
+          "expected": {"type": "string"}
+        }
       }
     },
     {
@@ -42,7 +111,80 @@
         }
       },
       "outputSchema": {
-        "type": "object"
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "id",
+          "plan",
+          "executor",
+          "started_at",
+          "finished_at",
+          "outcome",
+          "reason",
+          "before",
+          "after",
+          "verification"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.gesture/result/v1alpha1"},
+          "id": {"type": "string"},
+          "plan": {"type": "string"},
+          "executor": {"type": "string"},
+          "started_at": {"type": "string"},
+          "finished_at": {"type": "string"},
+          "outcome": {"type": "string", "enum": ["executed", "refused", "unknown"]},
+          "reason": {"type": ["string", "null"]},
+          "before": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["source", "captured_at", "width", "height", "target_digest"],
+                "properties": {
+                  "source": {"type": "string"},
+                  "captured_at": {"type": "string"},
+                  "width": {"type": "integer"},
+                  "height": {"type": "integer"},
+                  "target_digest": {"type": "string"}
+                }
+              },
+              {"type": "null"}
+            ]
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["source", "captured_at", "width", "height", "target_digest"],
+                "properties": {
+                  "source": {"type": "string"},
+                  "captured_at": {"type": "string"},
+                  "width": {"type": "integer"},
+                  "height": {"type": "integer"},
+                  "target_digest": {"type": "string"}
+                }
+              },
+              {"type": "null"}
+            ]
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["by", "verdict", "evidence"],
+                "properties": {
+                  "by": {"type": "string"},
+                  "verdict": {"type": "string", "enum": ["met", "not_met"]},
+                  "evidence": {"type": "string"}
+                }
+              },
+              {"type": "null"}
+            ]
+          }
+        }
       }
     },
     {

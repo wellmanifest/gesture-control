@@ -70,6 +70,32 @@ class GestureControlDockuriManifestTests(unittest.TestCase):
             self.assertTrue(set(op["effects"]).issubset({"pure", "read"}))
             self.assertEqual(op["inputSchema"]["type"], "object")
             self.assertIs(op["inputSchema"]["additionalProperties"], False)
+            self._assert_closed_schema(op["outputSchema"], op["id"])
+
+    def _assert_closed_schema(self, schema: dict, ctx: str) -> None:
+        self.assertIsInstance(schema, dict, ctx)
+        if "anyOf" in schema:
+            self.assertTrue(schema["anyOf"], ctx)
+            for branch in schema["anyOf"]:
+                self._assert_closed_schema(branch, ctx)
+            return
+        stype = schema.get("type")
+        if stype == "object":
+            ap = schema.get("additionalProperties")
+            if ap is False:
+                props = schema.get("properties")
+                self.assertIsInstance(props, dict, ctx)
+                for key, sub in props.items():
+                    self._assert_closed_schema(sub, f"{ctx}.{key}")
+            else:
+                self.assertIsInstance(ap, dict, ctx)
+                self.assertIn("type", ap, ctx)
+        elif stype == "array":
+            items = schema.get("items")
+            self.assertIsInstance(items, dict, ctx)
+            self._assert_closed_schema(items, f"{ctx}[]")
+        else:
+            self.assertTrue("type" in schema or "const" in schema or "enum" in schema, ctx)
 
     def test_all_four_runtime_refs_resolve_match_signatures_and_invoke(self) -> None:
         if str(STD_DIR) not in sys.path:
@@ -91,8 +117,39 @@ class GestureControlDockuriManifestTests(unittest.TestCase):
         example = _load_strict(ROOT / "examples" / "loop.json")
         plan = example["plan"]
         done = example["results"]["confirmed"]
-        self.assertIsInstance(resolved["gesture_control_validate_plan"](plan), dict)
-        self.assertIsInstance(resolved["gesture_control_validate_result"](done), dict)
+        valid_plan = resolved["gesture_control_validate_plan"](plan)
+        self.assertEqual(
+            set(valid_plan.keys()),
+            {
+                "schema",
+                "id",
+                "scope",
+                "observation",
+                "target",
+                "action",
+                "consent",
+                "expires_at",
+                "max_age_seconds",
+                "expected",
+            },
+        )
+        valid_done = resolved["gesture_control_validate_result"](done)
+        self.assertEqual(
+            set(valid_done.keys()),
+            {
+                "schema",
+                "id",
+                "plan",
+                "executor",
+                "started_at",
+                "finished_at",
+                "outcome",
+                "reason",
+                "before",
+                "after",
+                "verification",
+            },
+        )
         self.assertTrue(str(resolved["gesture_control_digest"](plan)).startswith("sha256:"))
         self.assertEqual(resolved["gesture_control_assess"](plan, done), "confirmed")
 
